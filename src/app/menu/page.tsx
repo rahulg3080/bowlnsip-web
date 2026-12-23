@@ -211,9 +211,7 @@ export default function MenuPage() {
     setCart((c) => [
       ...c,
       {
-        id: `bowl-${Date.now()}`,
-        type: "bowl",
-        name: `Bowl #${bowlCount + 1}`,
+        id: `bowl-${Date.now()}`, type: "bowl", name: `Bowl #${bowlCount + 1}`,
         size,
         details: [...picked],
         unitPrice: bowlPrice,
@@ -221,22 +219,7 @@ export default function MenuPage() {
       },
     ]);
     setPicked([]);
-    setMessage(`Added bowl to your order (${bowlCount + 1}/${MAX_BOWLS} bowls).`);
-  };
-
-  const addAddon = (item: MenuItem) => {
-    setCart((c) => [
-      ...c,
-      {
-        id: `addon-${item._id}-${Date.now()}`,
-        type: "addon",
-        name: item.name,
-        size: item.unit,
-        unitPrice: item.price,
-        qty: 1,
-      },
-    ]);
-    setMessage(`Added ${item.name} to your order.`);
+    setMessage(`Added bowl to your order (${bowlCount + 1}/${MAX_BOWLS} bowls).`); };  const addAddon = (item: MenuItem) => { setCart((c) => [ ...c, { id: `addon-${item._id}-${Date.now()}`, type: "addon", name: item.name, size: item.unit, unitPrice: item.price, qty: 1, }, ]); setMessage(`Added ${item.name} to your order.`);
   };
 
   const removeItem = (id: string) => {
@@ -342,27 +325,45 @@ export default function MenuPage() {
           </div>
         </div>
 
-        {/* LIVE VISUAL BOWL PREVIEW WITH ACTUAL BOWL PHOTO & LOGO */}
+        {/* LIVE VISUAL BOWL PREVIEW WITH CENTERED TOP LOGO BADGE */}
         <section className="bg-white border border-stone-200 rounded-3xl p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
+          {/* Top Bar: Title (Left) | BOWL & SIP CO. Badge (Center) | Clear Bowl (Right) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-3 mb-5">
             <div>
               <h2 className="text-lg font-extrabold text-[#1f5c34]">Live Bowl Preview</h2>
               <p className="text-xs text-stone-500">
                 {size} • {picked.length} ingredient{picked.length === 1 ? "" : "s"} selected
               </p>
             </div>
-            {picked.length > 0 && (
-              <button
-                onClick={() => setPicked([])}
-                className="text-xs font-semibold text-red-600 hover:underline"
-              >
-                Clear Bowl
-              </button>
-            )}
+
+            {/* Centered Top Badge */}
+            <div className="flex sm:justify-center">
+              <div className="inline-flex items-center gap-2 bg-stone-50 px-3.5 py-1.5 rounded-full shadow-sm border border-[#1f5c34]/20">
+                <img
+                  src="/images/logo.png"
+                  alt="Bowl & Sip Co."
+                  className="w-8 h-8 rounded-full object-cover"
+                />
+                <span className="text-xs font-extrabold text-[#1f5c34] tracking-wide whitespace-nowrap">
+                  BOWL &amp; SIP CO.
+                </span>
+              </div>
+            </div>
+
+            <div className="sm:text-right">
+              {picked.length > 0 && (
+                <button
+                  onClick={() => setPicked([])}
+                  className="text-xs font-semibold text-red-600 hover:underline"
+                >
+                  Clear Bowl
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-6">
-            {/* Actual Wooden Salad Bowl with Bowl & Sip Co. Logo Badge + Selected Ingredient Photos */}
+            {/* Actual Wooden Salad Bowl */}
             <div className="relative w-64 h-48 sm:w-72 sm:h-52 shrink-0 rounded-3xl overflow-hidden shadow-lg border-4 border-[#1f5c34] bg-stone-100">
               {/* Actual Bowl Photo */}
               <img
@@ -372,11 +373,11 @@ export default function MenuPage() {
               />
 
               {/* Subtle dark scrim so overlaid ingredient photos pop */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-black/10 to-transparent" />
 
               {/* Selected Ingredient Thumbnails layered over the bowl */}
               {picked.length > 0 && (
-                <div className="absolute inset-x-3 top-3 flex flex-wrap justify-center gap-1.5 max-h-28 overflow-hidden">
+                <div className="absolute inset-x-3 top-3 flex flex-wrap justify-center gap-1.5 max-h-36 overflow-hidden">
                   {picked.slice(0, 10).map((name) => {
                     const imgSrc = getItemImage(name, items);
                     return imgSrc ? (
@@ -414,21 +415,9 @@ export default function MenuPage() {
                   </span>
                 </div>
               )}
-
-              {/* Bowl & Sip Co. Logo Badge on the Bowl */}
-              <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-white/95 px-2.5 py-1 rounded-full shadow-md border border-[#1f5c34]/20">
-                <img
-                  src="/images/logo.png"
-                  alt="Bowl & Sip Co."
-                  className="w-8 h-8 rounded-full object-cover"
-                />
-                <span className="text-[11px] font-extrabold text-[#1f5c34] tracking-tight pr-1">
-                  BOWL &amp; SIP CO.
-                </span>
-              </div>
             </div>
 
-            {/* Selected Ingredient Chips with Thumbnail & Remove */}
+            {/* Right Side: Selected Ingredient Chips */}
             <div className="flex-1 w-full">
               {picked.length === 0 ? (
                 <p className="text-sm text-stone-500">
@@ -442,21 +431,7 @@ export default function MenuPage() {
                     return (
                       <span
                         key={name}
-                        className={`inline-flex items-center gap-1.5 text-xs font-semibold pl-1 pr-2.5 py-1 rounded-full border ${getChipStyle(
-                          cat
-                        )}`}
-                      >
-                        {imgSrc && (
-                          <img
-                            src={imgSrc}
-                            alt={name}
-                            className="w-5 h-5 rounded-full object-cover bg-white"
-                          />
-                        )}
-                        {name}
-                        <button
-                          onClick={() => togglePick(name)}
-                          aria-label={`Remove ${name}`}
+                        className={`inline-flex items-center gap-1.5 text-xs font-semibold pl-1 pr-2.5 py-1 rounded-full border ${getChipStyle( cat )}`} > {imgSrc && ( <img src={imgSrc} alt={name} className="w-5 h-5 rounded-full object-cover bg-white" /> )} {name} <button onClick={() => togglePick(name)} aria-label={`Remove ${name}`}
                           className="hover:opacity-70 ml-0.5"
                         >
                           <X className="w-3 h-3" />
@@ -484,38 +459,7 @@ export default function MenuPage() {
                   <button
                     key={item._id}
                     onClick={() => togglePick(item.name)}
-                    className={`inline-flex items-center gap-2 pl-1.5 pr-4 py-1.5 rounded-full text-sm font-medium border transition ${
-                      isSelected
-                        ? "bg-[#4d8c42] text-white border-[#4d8c42] shadow-sm"
-                        : "bg-white text-stone-700 border-stone-200 hover:border-[#1f5c34]"
-                    }`}
-                  >
-                    {imgSrc ? (
-                      <img
-                        src={imgSrc}
-                        alt={item.name}
-                        className="w-7 h-7 rounded-full object-cover bg-white border border-black/10 shrink-0"
-                      />
-                    ) : null}
-                    <span>{item.name}</span>
-                    {isSelected && <span className="text-xs font-bold">✓</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-
-        {/* Add Bowl Button */}
-        <div className="flex flex-wrap items-center gap-4">
-          <button
-            onClick={addBowl}
-            disabled={bowlCount >= MAX_BOWLS}
-            className="inline-flex items-center gap-2 bg-[#f08c28] hover:bg-[#d97719] disabled:opacity-50 text-white font-bold px-8 py-3.5 rounded-full shadow-sm transition"
-          >
-            <Plus className="w-4 h-4" />
-            {bowlCount >= MAX_BOWLS
-              ? `Max ${MAX_BOWLS} Bowls Reached`
+                    className={`inline-flex items-center gap-2 pl-1.5 pr-4 py-1.5 rounded-full text-sm font-medium border transition ${ isSelected ? "bg-[#4d8c42] text-white border-[#4d8c42] shadow-sm" : "bg-white text-stone-700 border-stone-200 hover:border-[#1f5c34]" }`} > {imgSrc ? ( <img src={imgSrc} alt={item.name} className="w-7 h-7 rounded-full object-cover bg-white border border-black/10 shrink-0" /> ) : null} <span>{item.name}</span> {isSelected && <span className="text-xs font-bold">✓</span>} </button> ); })} </div> </div> ))}  {/* Add Bowl Button */} <div className="flex flex-wrap items-center gap-4"> <button onClick={addBowl} disabled={bowlCount >= MAX_BOWLS} className="inline-flex items-center gap-2 bg-[#f08c28] hover:bg-[#d97719] disabled:opacity-50 text-white font-bold px-8 py-3.5 rounded-full shadow-sm transition" > <Plus className="w-4 h-4" /> {bowlCount >= MAX_BOWLS ? `Max ${MAX_BOWLS} Bowls Reached`
               : `Add Bowl to Order — ₹${bowlPrice}`}
           </button>
           <span className="text-sm font-semibold text-stone-600">
@@ -553,117 +497,7 @@ export default function MenuPage() {
                   <div className="relative w-full h-36 rounded-2xl overflow-hidden border-2 border-[#1f5c34] shadow-sm">
                     <img
                       src="/images/actual-bowl.jpg"
-                      alt={`Bowl #${index + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
-
-                    {/* Selected Ingredient Thumbnails */}
-                    <div className="absolute inset-x-2 top-2 flex flex-wrap justify-center gap-1 max-h-20 overflow-hidden">
-                      {bowl.details?.slice(0, 6).map((d) => {
-                        const imgSrc = getItemImage(d, items);
-                        return imgSrc ? (
-                          <img
-                            key={d}
-                            src={imgSrc}
-                            alt={d}
-                            title={d}
-                            className="w-7 h-7 rounded-full object-cover border border-white shadow bg-white"
-                          />
-                        ) : null;
-                      })}
-                    </div>
-
-                    {/* Bowl & Sip Co. Logo Badge */}
-                    <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 bg-white/95 rounded-full p-0.5 shadow border border-[#1f5c34]/20">
-                      <img
-                        src="/images/logo.png"
-                        alt="Bowl & Sip Co."
-                        className="w-7 h-7 rounded-full object-cover"
-                      />
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-stone-600 line-clamp-2">
-                    {bowl.details?.join(", ")}
-                  </p>
-                  <div className="mt-auto pt-2 border-t flex justify-between items-center text-sm font-bold">
-                    <span>Price</span>
-                    <span className="text-[#1f5c34]">₹{bowl.unitPrice}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Dairy & Hydration Bar + Beverages */}
-        {(
-          [
-            ["dairy_hydration", "Dairy & Hydration Bar"],
-            ["beverage", "More Beverages (Chiller & Counter)"],
-          ] as const
-        ).map(([cat, label]) => (
-          <div key={cat} className="pt-4">
-            <h2 className="text-2xl font-extrabold text-[#1f5c34] mb-4">{label}</h2>
-            <div className="grid sm:grid-cols-2 gap-4">
-              {byCat(cat).map((item) => (
-                <div
-                  key={item._id}
-                  className="bg-white p-4 rounded-2xl border border-stone-200 flex justify-between items-center shadow-sm"
-                >
-                  <div>
-                    <div className="font-bold text-stone-800">{item.name}</div>
-                    <div className="text-xs text-stone-500">{item.unit}</div>
-                  </div>
-                  <button
-                    onClick={() => addAddon(item)}
-                    className="bg-[#1f5c34] hover:bg-[#164426] text-white text-sm font-bold px-4 py-2 rounded-full transition"
-                  >
-                    + ₹{item.price}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* RIGHT: ORDER CART */}
-      <aside className="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm h-fit sticky top-24 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xl font-extrabold text-[#1f5c34] inline-flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5" /> Your Order
-          </h3>
-          <span className="text-xs font-bold bg-stone-100 text-stone-700 px-2.5 py-1 rounded-full">
-            {cart.length} item{cart.length === 1 ? "" : "s"}
-          </span>
-        </div>
-
-        {cart.length === 0 ? (
-          <p className="text-sm text-stone-500 py-4 text-center">Your bowl is empty.</p>
-        ) : (
-          <ul className="space-y-3 border-b pb-4 max-h-80 overflow-y-auto pr-1">
-            {cart.map((c) => (
-              <li
-                key={c.id}
-                className="text-sm flex justify-between items-start gap-2 bg-stone-50 p-3 rounded-xl border border-stone-100"
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="font-bold text-stone-800">
-                    {c.name} <span className="font-normal text-stone-500">({c.size})</span>
-                  </div>
-                  {c.details?.length ? (
-                    <div className="text-xs text-stone-500 mt-0.5">{c.details.join(", ")}</div>
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-bold text-[#1f5c34]">₹{c.unitPrice}</span>
-                  <button
-                    onClick={() => removeItem(c.id)}
-                    className="text-red-500 hover:bg-red-100 p-1 rounded-lg transition"
-                    title="Remove item"
-                    aria-label={`Remove ${c.name}`}
+                      alt={`Bowl #${index + 1}`} className="w-full h-full object-cover" /> <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />  {/* Selected Ingredient Thumbnails */} <div className="absolute inset-x-2 top-2 flex flex-wrap justify-center gap-1 max-h-20 overflow-hidden"> {bowl.details?.slice(0, 6).map((d) => { const imgSrc = getItemImage(d, items); return imgSrc ? ( <img key={d} src={imgSrc} alt={d} title={d} className="w-7 h-7 rounded-full object-cover border border-white shadow bg-white" /> ) : null; })} </div>  {/* Bowl & Sip Co. Logo Badge */} <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 bg-white/95 rounded-full p-0.5 shadow border border-[#1f5c34]/20"> <img src="/images/logo.png" alt="Bowl & Sip Co." className="w-7 h-7 rounded-full object-cover" /> </div> </div>  <p className="text-xs text-stone-600 line-clamp-2"> {bowl.details?.join(", ")} </p> <div className="mt-auto pt-2 border-t flex justify-between items-center text-sm font-bold"> <span>Price</span> <span className="text-[#1f5c34]">₹{bowl.unitPrice}</span> </div> </div> ))} </div> </section> )}  {/* Dairy & Hydration Bar + Beverages */} {( [ ["dairy_hydration", "Dairy & Hydration Bar"], ["beverage", "More Beverages (Chiller & Counter)"], ] as const ).map(([cat, label]) => ( <div key={cat} className="pt-4"> <h2 className="text-2xl font-extrabold text-[#1f5c34] mb-4">{label}</h2> <div className="grid sm:grid-cols-2 gap-4"> {byCat(cat).map((item) => ( <div key={item._id} className="bg-white p-4 rounded-2xl border border-stone-200 flex justify-between items-center shadow-sm" > <div> <div className="font-bold text-stone-800">{item.name}</div> <div className="text-xs text-stone-500">{item.unit}</div> </div> <button onClick={() => addAddon(item)} className="bg-[#1f5c34] hover:bg-[#164426] text-white text-sm font-bold px-4 py-2 rounded-full transition" > + ₹{item.price} </button> </div> ))} </div> </div> ))} </div>  {/* RIGHT: ORDER CART */} <aside className="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm h-fit sticky top-24 space-y-4"> <div className="flex items-center justify-between"> <h3 className="text-xl font-extrabold text-[#1f5c34] inline-flex items-center gap-2"> <ShoppingBag className="w-5 h-5" /> Your Order </h3> <span className="text-xs font-bold bg-stone-100 text-stone-700 px-2.5 py-1 rounded-full"> {cart.length} item{cart.length === 1 ? "" : "s"} </span> </div>  {cart.length === 0 ? ( <p className="text-sm text-stone-500 py-4 text-center">Your bowl is empty.</p> ) : ( <ul className="space-y-3 border-b pb-4 max-h-80 overflow-y-auto pr-1"> {cart.map((c) => ( <li key={c.id} className="text-sm flex justify-between items-start gap-2 bg-stone-50 p-3 rounded-xl border border-stone-100" > <div className="flex-1 min-w-0"> <div className="font-bold text-stone-800"> {c.name} <span className="font-normal text-stone-500">({c.size})</span> </div> {c.details?.length ? ( <div className="text-xs text-stone-500 mt-0.5">{c.details.join(", ")}</div> ) : null} </div> <div className="flex items-center gap-2 shrink-0"> <span className="font-bold text-[#1f5c34]">₹{c.unitPrice}</span> <button onClick={() => removeItem(c.id)} className="text-red-500 hover:bg-red-100 p-1 rounded-lg transition" title="Remove item" aria-label={`Remove ${c.name}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
