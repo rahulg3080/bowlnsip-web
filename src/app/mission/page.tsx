@@ -40,12 +40,13 @@ export default function MissionPage() {
       {/* TAB 1: OUR MISSION */}
       {activeTab === "mission" && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-12">
-          <div className="rounded-3xl overflow-hidden shadow-lg border border-stone-200 bg-[#b3cdb5]">
+          {/* 60% width centered image */}
+          <div className="w-full md:w-[60%] mx-auto rounded-3xl overflow-hidden shadow-lg border border-stone-200 bg-[#b3cdb5]">
             <Image
               src="/images/mission-hero.jpg"
               alt="Our Mission — Building healthier communities by connecting people to real food"
-              width={1600}
-              height={720}
+              width={1200}
+              height={540}
               priority
               className="w-full h-auto object-cover"
             />
@@ -99,12 +100,13 @@ export default function MissionPage() {
       {/* TAB 2: OUR FOOD PHILOSOPHY */}
       {activeTab === "philosophy" && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-12">
-          <div className="rounded-3xl overflow-hidden shadow-lg border border-stone-200 bg-[#d8e8d7]">
+          {/* 60% width centered image */}
+          <div className="w-full md:w-[60%] mx-auto rounded-3xl overflow-hidden shadow-lg border border-stone-200 bg-[#d8e8d7]">
             <Image
               src="/images/food-philosophy.jpg"
               alt="Our Food Philosophy — We source ingredients we're proud of"
-              width={1600}
-              height={720}
+              width={1200}
+              height={540}
               priority
               className="w-full h-auto object-cover"
             />
