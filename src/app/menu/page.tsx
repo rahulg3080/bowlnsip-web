@@ -29,7 +29,14 @@ type CartItem = {
   qty: number;
 };
 
-const MAX_BOWLS = 5;
+type BowlToken = {
+  name: string;
+  status: "entering" | "settled" | "exiting";
+};
+
+const MAX_BOWLS = 10;
+const MAX_ITEMS_SMALL = 3; // 100 gm bowl
+const MAX_ITEMS_REGULAR = 5; // 250 gm bowl
 
 // Exact image paths matching your public/images/ingredients/ folder
 const INGREDIENT_IMAGES: Record<string, string> = {
@@ -162,6 +169,7 @@ export default function MenuPage() {
     "Regular / Value Bowl (250 gm)"
   );
   const [picked, setPicked] = useState<string[]>([]);
+  const [bowlTokens, setBowlTokens] = useState<BowlToken[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [couponCode, setCouponCode] = useState("");
   const [discount, setDiscount] = useState(0);
@@ -169,6 +177,7 @@ export default function MenuPage() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [message, setMessage] = useState("");
+  const [limitNotice, setLimitNotice] = useState("");
 
   useEffect(() => {
     fetch("/api/menu")
@@ -187,25 +196,92 @@ export default function MenuPage() {
   const getCategoryForItem = (name: string) =>
     items.find((i) => i.name.toLowerCase() === name.toLowerCase())?.category;
 
+  const isSmallBowl = size.includes("100 gm");
+  const maxItemsForSize = isSmallBowl ? MAX_ITEMS_SMALL : MAX_ITEMS_REGULAR;
+
   const smallPrice =
     byCat("bowl_size").find((b) => b.unit.includes("100") || b.name.includes("100"))?.price ?? 100;
   const regularPrice =
     byCat("bowl_size").find((b) => b.unit.includes("250") || b.name.includes("250"))?.price ?? 200;
-  const bowlPrice = size.includes("100 gm") ? smallPrice : regularPrice;
+  const bowlPrice = isSmallBowl ? smallPrice : regularPrice;
 
   const bowlCount = cart.filter((c) => c.type === "bowl").length;
 
+  const handleSizeChange = (newSize: "Small Bowl (100 gm)" | "Regular / Value Bowl (250 gm)") => {
+    setSize(newSize);
+    const newMax = newSize.includes("100 gm") ? MAX_ITEMS_SMALL : MAX_ITEMS_REGULAR;
+    if (picked.length > newMax) {
+      setLimitNotice(
+        `A ${newSize} allows max${newMax} items. Please remove ${
+          picked.length - newMax
+        } item(s) or add a new bowl for more items.`
+      );
+    } else {
+      setLimitNotice("");
+    }
+  };
+
   const togglePick = (name: string) => {
-    setPicked((prev) => (prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]));
+    const isAlreadyPicked = picked.includes(name);
+
+    if (isAlreadyPicked) {
+      setPicked((prev) => prev.filter((x) => x !== name));
+      setLimitNotice("");
+      setBowlTokens((prev) =>
+        prev.map((t) => (t.name === name ? { ...t, status: "exiting" } : t))
+      );
+      setTimeout(() => {
+        setBowlTokens((prev) => prev.filter((t) => t.name !== name));
+      }, 500);
+    } else {
+      if (picked.length >= maxItemsForSize) {
+        setLimitNotice(
+          `Maximum ${maxItemsForSize} items allowed in a${
+            isSmallBowl ? "100 gm" : "250 gm"
+          } bowl. Please add a new bowl to add more items!`
+        );
+        return;
+      }
+
+      setLimitNotice("");
+      setPicked((prev) => [...prev, name]);
+      setBowlTokens((prev) => [...prev, { name, status: "entering" }]);
+      setTimeout(() => {
+        setBowlTokens((prev) =>
+          prev.map((t) =>
+            t.name === name && t.status === "entering" ? { ...t, status: "settled" } : t
+          )
+        );
+      }, 650);
+    }
+  };
+
+  const clearBowl = () => {
+    setPicked([]);
+    setLimitNotice("");
+    setBowlTokens((prev) => prev.map((t) => ({ ...t, status: "exiting" })));
+    setTimeout(() => {
+      setBowlTokens([]);
+    }, 500);
   };
 
   const addBowl = () => {
     if (bowlCount >= MAX_BOWLS) {
-      setMessage(`You can add a maximum of ${MAX_BOWLS} bowls per order page.`);
+      setMessage(
+        `For more than ${MAX_BOWLS} bowls or bulk orders, please contact the Bowl & Sip Co. team (+91-9599039322 / rahulg@bowlnsip.com) to place your order.`
+      );
       return;
     }
     if (picked.length === 0) {
       setMessage("Please select at least 1 ingredient before adding your bowl.");
+      return;
+    }
+    if (picked.length > maxItemsForSize) {
+      setLimitNotice(
+        `Maximum ${maxItemsForSize} items allowed in a${
+          isSmallBowl ? "100 gm" : "250 gm"
+        } bowl. Please remove extra items or add a new bowl for more items.`
+      );
       return;
     }
     setCart((c) => [
@@ -218,7 +294,7 @@ export default function MenuPage() {
         qty: 1,
       },
     ]);
-    setPicked([]);
+    clearBowl();
     setMessage(`Added bowl to your order (${bowlCount + 1}/${MAX_BOWLS} bowls).`); };  const addAddon = (item: MenuItem) => { setCart((c) => [ ...c, { id: `addon-${item._id}-${Date.now()}`, type: "addon", name: item.name, size: item.unit, unitPrice: item.price, qty: 1, }, ]); setMessage(`Added ${item.name} to your order.`);
   };
 
@@ -291,6 +367,43 @@ export default function MenuPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid lg:grid-cols-3 gap-10">
+      {/* Inline Keyframe Animations for Bowl Drop-In & Float-Out */}
+      <style jsx global>{`
+        @keyframes bowlDropIn {
+          0% {
+            transform: translateY(-160px) scale(0.7) rotate(-18deg);
+            opacity: 0;
+          }
+          65% {
+            transform: translateY(8px) scale(1.06) rotate(4deg);
+            opacity: 1;
+          }
+          85% {
+            transform: translateY(-4px) scale(0.97) rotate(-2deg);
+          }
+          100% {
+            transform: translateY(0) scale(1) rotate(0deg);
+            opacity: 1;
+          }
+        }
+        @keyframes bowlFloatOut {
+          0% {
+            transform: translateY(0) scale(1) rotate(0deg);
+            opacity: 1;
+          }
+          100% {
+            transform: translateY(-170px) scale(0.6) rotate(18deg);
+            opacity: 0;
+          }
+        }
+        .animate-bowl-in {
+          animation: bowlDropIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .animate-bowl-out {
+          animation: bowlFloatOut 0.48s cubic-bezier(0.4, 0, 1, 1) forwards;
+        }
+      `}</style>
+
       {/* LEFT: BUILDER & MENU */}
       <div className="lg:col-span-2 space-y-10">
         {/* Header & Size Picker */}
@@ -300,39 +413,43 @@ export default function MenuPage() {
           </span>
           <h1 className="text-4xl font-extrabold text-[#1f5c34] mt-1">Build Your Own Bowl</h1>
           <p className="text-sm text-stone-600 mt-1">
-            Pick your base, layer fresh vegetables, fruits, and proteins, then finish with crunch and dressing.
+            Small Bowl (100 gm): max <strong>{MAX_ITEMS_SMALL} items</strong> • Regular / Value Bowl (250 gm): max{" "}
+            <strong>{MAX_ITEMS_REGULAR} items</strong>.
           </p>
 
           <div className="flex flex-wrap gap-3 mt-5">
             {(
               [
-                { label: "Small Bowl (100 gm)", price: smallPrice },
-                { label: "Regular / Value Bowl (250 gm)", price: regularPrice },
+                { label: "Small Bowl (100 gm)", price: smallPrice, max: MAX_ITEMS_SMALL },
+                { label: "Regular / Value Bowl (250 gm)", price: regularPrice, max: MAX_ITEMS_REGULAR },
               ] as const
-            ).map(({ label, price }) => (
+            ).map(({ label, price, max }) => (
               <button
                 key={label}
-                onClick={() => setSize(label)}
+                onClick={() => handleSizeChange(label)}
                 className={`px-5 py-2.5 rounded-full text-sm font-bold border transition ${
                   size === label
                     ? "bg-[#1f5c34] text-white border-[#1f5c34] shadow-sm"
                     : "bg-white text-stone-700 border-stone-300 hover:border-[#1f5c34]"
                 }`}
               >
-                {label} — ₹{price}
+                {label} — ₹{price} (max {max} items)
               </button>
             ))}
           </div>
         </div>
 
-        {/* LIVE VISUAL BOWL PREVIEW WITH CENTERED TOP LOGO BADGE */}
+        {/* LIVE VISUAL BOWL PREVIEW (NON-OVERLAPPING, LARGER IMAGES + HOVER TOOLTIP) */}
         <section className="bg-white border border-stone-200 rounded-3xl p-6 shadow-sm">
           {/* Top Bar: Title (Left) | BOWL & SIP CO. Badge (Center) | Clear Bowl (Right) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-3 mb-5">
             <div>
               <h2 className="text-lg font-extrabold text-[#1f5c34]">Live Bowl Preview</h2>
               <p className="text-xs text-stone-500">
-                {size} • {picked.length} ingredient{picked.length === 1 ? "" : "s"} selected
+                {size} •{" "}
+                <span className={picked.length >= maxItemsForSize ? "text-amber-700 font-semibold" : ""}>
+                  {picked.length} / {maxItemsForSize} items selected
+                </span>
               </p>
             </div>
 
@@ -353,7 +470,7 @@ export default function MenuPage() {
             <div className="sm:text-right">
               {picked.length > 0 && (
                 <button
-                  onClick={() => setPicked([])}
+                  onClick={clearBowl}
                   className="text-xs font-semibold text-red-600 hover:underline"
                 >
                   Clear Bowl
@@ -363,52 +480,57 @@ export default function MenuPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-6">
-            {/* Actual Wooden Salad Bowl */}
-            <div className="relative w-64 h-48 sm:w-72 sm:h-52 shrink-0 rounded-3xl overflow-hidden shadow-lg border-4 border-[#1f5c34] bg-stone-100">
-              {/* Actual Bowl Photo */}
+            {/* Actual Salad Bowl with Larger Non-Overlapping Images & Hover Tooltips */}
+            <div className="relative w-80 h-60 sm:w-96 sm:h-64 shrink-0 rounded-3xl overflow-hidden shadow-lg border-4 border-[#1f5c34] bg-stone-100">
               <img
                 src="/images/actual-bowl.jpg"
                 alt="Bowl & Sip Co. Salad Bowl"
                 className="w-full h-full object-cover"
               />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/15 pointer-events-none" />
 
-              {/* Subtle dark scrim so overlaid ingredient photos pop */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-black/10 to-transparent" />
+              {bowlTokens.length > 0 ? (
+                <div className="absolute inset-0 flex flex-wrap items-center justify-center content-center gap-3.5 p-5">
+                  {bowlTokens.map((token) => {
+                    const imgSrc = getItemImage(token.name, items);
+                    const animClass =
+                      token.status === "entering"
+                        ? "animate-bowl-in"
+                        : token.status === "exiting"
+                        ? "animate-bowl-out"
+                        : "";
 
-              {/* Selected Ingredient Thumbnails layered over the bowl */}
-              {picked.length > 0 && (
-                <div className="absolute inset-x-3 top-3 flex flex-wrap justify-center gap-1.5 max-h-36 overflow-hidden">
-                  {picked.slice(0, 10).map((name) => {
-                    const imgSrc = getItemImage(name, items);
-                    return imgSrc ? (
-                      <img
-                        key={name}
-                        src={imgSrc}
-                        alt={name}
-                        title={name}
-                        className="w-9 h-9 rounded-full object-cover border-2 border-white shadow-md bg-white"
-                      />
-                    ) : (
-                      <span
-                        key={name}
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shadow ${getChipStyle(
-                          getCategoryForItem(name)
-                        )}`}
+                    return (
+                      <div
+                        key={token.name}
+                        className={`relative group shrink-0 cursor-pointer ${animClass}`}
+                        title={token.name}
                       >
-                        {name.split(" ")[0]}
-                      </span>
+                        {imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={token.name}
+                            className="w-20 h-20 rounded-full object-cover border-[3px] border-white shadow-xl bg-white transition-transform duration-200 group-hover:scale-110"
+                          />
+                        ) : (
+                          <span
+                            className={`text-xs font-bold px-3 py-1.5 rounded-full border shadow ${getChipStyle(
+                              getCategoryForItem(token.name)
+                            )}`}
+                          >
+                            {token.name.split(" ")[0]}
+                          </span>
+                        )}
+
+                        {/* Hover Tooltip */}
+                        <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap rounded-lg bg-stone-900/95 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                          {token.name}
+                        </span>
+                      </div>
                     );
                   })}
-                  {picked.length > 10 && (
-                    <span className="self-center text-[10px] font-bold bg-[#1f5c34] text-white px-2 py-0.5 rounded-full shadow">
-                      +{picked.length - 10}
-                    </span>
-                  )}
                 </div>
-              )}
-
-              {/* Empty state pill */}
-              {picked.length === 0 && (
+              ) : (
                 <div className="absolute inset-x-4 top-3 text-center">
                   <span className="inline-block bg-black/55 text-white text-[11px] font-medium px-3 py-1 rounded-full backdrop-blur-sm">
                     Pick items below to add to your bowl
@@ -418,10 +540,10 @@ export default function MenuPage() {
             </div>
 
             {/* Right Side: Selected Ingredient Chips */}
-            <div className="flex-1 w-full">
+            <div className="flex-1 w-full space-y-3">
               {picked.length === 0 ? (
                 <p className="text-sm text-stone-500">
-                  Start picking from Base, Veggies &amp; Fruits, Proteins, Crunch, and Dressings.
+                  Start picking up to <strong>{maxItemsForSize} items</strong> from Base, Veggies &amp; Fruits, Proteins, Crunch, and Dressings.
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-2">
@@ -441,6 +563,12 @@ export default function MenuPage() {
                   })}
                 </div>
               )}
+
+              {limitNotice && (
+                <p className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
+                  {limitNotice}
+                </p>
+              )}
             </div>
           </div>
         </section>
@@ -455,19 +583,36 @@ export default function MenuPage() {
               {byCat(key).map((item) => {
                 const isSelected = picked.includes(item.name);
                 const imgSrc = item.imageUrl || getItemImage(item.name, items);
+                const atLimit = !isSelected && picked.length >= maxItemsForSize;
                 return (
                   <button
                     key={item._id}
                     onClick={() => togglePick(item.name)}
-                    className={`inline-flex items-center gap-2 pl-1.5 pr-4 py-1.5 rounded-full text-sm font-medium border transition ${ isSelected ? "bg-[#4d8c42] text-white border-[#4d8c42] shadow-sm" : "bg-white text-stone-700 border-stone-200 hover:border-[#1f5c34]" }`} > {imgSrc ? ( <img src={imgSrc} alt={item.name} className="w-7 h-7 rounded-full object-cover bg-white border border-black/10 shrink-0" /> ) : null} <span>{item.name}</span> {isSelected && <span className="text-xs font-bold">✓</span>} </button> ); })} </div> </div> ))}  {/* Add Bowl Button */} <div className="flex flex-wrap items-center gap-4"> <button onClick={addBowl} disabled={bowlCount >= MAX_BOWLS} className="inline-flex items-center gap-2 bg-[#f08c28] hover:bg-[#d97719] disabled:opacity-50 text-white font-bold px-8 py-3.5 rounded-full shadow-sm transition" > <Plus className="w-4 h-4" /> {bowlCount >= MAX_BOWLS ? `Max ${MAX_BOWLS} Bowls Reached`
-              : `Add Bowl to Order — ₹${bowlPrice}`}
-          </button>
-          <span className="text-sm font-semibold text-stone-600">
-            Bowls in order: <span className="text-[#1f5c34]">{bowlCount}</span> / {MAX_BOWLS}
-          </span>
+                    className={`inline-flex items-center gap-2 pl-1.5 pr-4 py-1.5 rounded-full text-sm font-medium border transition ${ isSelected ? "bg-[#4d8c42] text-white border-[#4d8c42] shadow-sm" : atLimit ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed" : "bg-white text-stone-700 border-stone-200 hover:border-[#1f5c34]" }`} > {imgSrc ? ( <img src={imgSrc} alt={item.name} className="w-7 h-7 rounded-full object-cover bg-white border border-black/10 shrink-0" /> ) : null} <span>{item.name}</span> {isSelected && <span className="text-xs font-bold">✓</span>} </button> ); })} </div> </div> ))}  {/* Add Bowl Button + Bulk Order Message */} <div className="space-y-3"> <div className="flex flex-wrap items-center gap-4"> <button onClick={addBowl} disabled={bowlCount >= MAX_BOWLS} className="inline-flex items-center gap-2 bg-[#f08c28] hover:bg-[#d97719] disabled:opacity-50 text-white font-bold px-8 py-3.5 rounded-full shadow-sm transition" > <Plus className="w-4 h-4" /> {bowlCount >= MAX_BOWLS ? `Max ${MAX_BOWLS} Bowls Reached`
+                : `Add Bowl to Order — ₹${bowlPrice}`}
+            </button>
+            <span className="text-sm font-semibold text-stone-600">
+              Bowls in order: <span className="text-[#1f5c34]">{bowlCount}</span> / {MAX_BOWLS}
+            </span>
+          </div>
+
+          {bowlCount >= MAX_BOWLS && (
+            <div className="bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl p-4 text-sm font-medium">
+              For more than <strong>{MAX_BOWLS} bowls</strong> or bulk orders, please contact the{" "}
+              <strong>Bowl &amp; Sip Co.</strong> team at{" "}
+              <a href="tel:+919599039322" className="underline font-bold">
+                +91-9599039322
+              </a>{" "}
+              or{" "}
+              <a href="mailto:rahulg@bowlnsip.com" className="underline font-bold">
+                rahulg@bowlnsip.com
+              </a>{" "}
+              to place your order.
+            </div>
+          )}
         </div>
 
-        {/* VISUAL GALLERY OF ADDED BOWLS (UP TO 5 BOWLS) */}
+        {/* VISUAL GALLERY OF ADDED BOWLS (UP TO 10 BOWLS) */}
         {addedBowls.length > 0 && (
           <section className="space-y-4 pt-2">
             <h2 className="text-2xl font-extrabold text-[#1f5c34]">
@@ -493,11 +638,11 @@ export default function MenuPage() {
                     </button>
                   </div>
 
-                  {/* Mini Actual Bowl with Logo Badge + Ingredient Images */}
-                  <div className="relative w-full h-36 rounded-2xl overflow-hidden border-2 border-[#1f5c34] shadow-sm">
+                  {/* Mini Actual Bowl with Larger Images & Hover Tooltips */}
+                  <div className="relative w-full h-44 rounded-2xl overflow-hidden border-2 border-[#1f5c34] shadow-sm">
                     <img
                       src="/images/actual-bowl.jpg"
-                      alt={`Bowl #${index + 1}`} className="w-full h-full object-cover" /> <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />  {/* Selected Ingredient Thumbnails */} <div className="absolute inset-x-2 top-2 flex flex-wrap justify-center gap-1 max-h-20 overflow-hidden"> {bowl.details?.slice(0, 6).map((d) => { const imgSrc = getItemImage(d, items); return imgSrc ? ( <img key={d} src={imgSrc} alt={d} title={d} className="w-7 h-7 rounded-full object-cover border border-white shadow bg-white" /> ) : null; })} </div>  {/* Bowl & Sip Co. Logo Badge */} <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 bg-white/95 rounded-full p-0.5 shadow border border-[#1f5c34]/20"> <img src="/images/logo.png" alt="Bowl & Sip Co." className="w-7 h-7 rounded-full object-cover" /> </div> </div>  <p className="text-xs text-stone-600 line-clamp-2"> {bowl.details?.join(", ")} </p> <div className="mt-auto pt-2 border-t flex justify-between items-center text-sm font-bold"> <span>Price</span> <span className="text-[#1f5c34]">₹{bowl.unitPrice}</span> </div> </div> ))} </div> </section> )}  {/* Dairy & Hydration Bar + Beverages */} {( [ ["dairy_hydration", "Dairy & Hydration Bar"], ["beverage", "More Beverages (Chiller & Counter)"], ] as const ).map(([cat, label]) => ( <div key={cat} className="pt-4"> <h2 className="text-2xl font-extrabold text-[#1f5c34] mb-4">{label}</h2> <div className="grid sm:grid-cols-2 gap-4"> {byCat(cat).map((item) => ( <div key={item._id} className="bg-white p-4 rounded-2xl border border-stone-200 flex justify-between items-center shadow-sm" > <div> <div className="font-bold text-stone-800">{item.name}</div> <div className="text-xs text-stone-500">{item.unit}</div> </div> <button onClick={() => addAddon(item)} className="bg-[#1f5c34] hover:bg-[#164426] text-white text-sm font-bold px-4 py-2 rounded-full transition" > + ₹{item.price} </button> </div> ))} </div> </div> ))} </div>  {/* RIGHT: ORDER CART */} <aside className="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm h-fit sticky top-24 space-y-4"> <div className="flex items-center justify-between"> <h3 className="text-xl font-extrabold text-[#1f5c34] inline-flex items-center gap-2"> <ShoppingBag className="w-5 h-5" /> Your Order </h3> <span className="text-xs font-bold bg-stone-100 text-stone-700 px-2.5 py-1 rounded-full"> {cart.length} item{cart.length === 1 ? "" : "s"} </span> </div>  {cart.length === 0 ? ( <p className="text-sm text-stone-500 py-4 text-center">Your bowl is empty.</p> ) : ( <ul className="space-y-3 border-b pb-4 max-h-80 overflow-y-auto pr-1"> {cart.map((c) => ( <li key={c.id} className="text-sm flex justify-between items-start gap-2 bg-stone-50 p-3 rounded-xl border border-stone-100" > <div className="flex-1 min-w-0"> <div className="font-bold text-stone-800"> {c.name} <span className="font-normal text-stone-500">({c.size})</span> </div> {c.details?.length ? ( <div className="text-xs text-stone-500 mt-0.5">{c.details.join(", ")}</div> ) : null} </div> <div className="flex items-center gap-2 shrink-0"> <span className="font-bold text-[#1f5c34]">₹{c.unitPrice}</span> <button onClick={() => removeItem(c.id)} className="text-red-500 hover:bg-red-100 p-1 rounded-lg transition" title="Remove item" aria-label={`Remove ${c.name}`}
+                      alt={`Bowl #${index + 1}`} className="w-full h-full object-cover" /> <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent pointer-events-none" />  <div className="absolute inset-0 flex flex-wrap items-center justify-center content-center gap-2.5 p-3"> {bowl.details?.map((d) => { const imgSrc = getItemImage(d, items); return imgSrc ? ( <div key={d} className="relative group shrink-0 cursor-pointer" title={d} > <img src={imgSrc} alt={d} className="w-14 h-14 rounded-full object-cover border-2 border-white shadow-md bg-white transition-transform duration-200 group-hover:scale-110" /> <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap rounded-md bg-stone-900/95 px-2 py-0.5 text-[10px] font-semibold text-white shadow opacity-0 group-hover:opacity-100 transition-opacity duration-150"> {d} </span> </div> ) : null; })} </div> </div>  <p className="text-xs text-stone-600 line-clamp-2"> {bowl.details?.join(", ")} </p> <div className="mt-auto pt-2 border-t flex justify-between items-center text-sm font-bold"> <span>Price</span> <span className="text-[#1f5c34]">₹{bowl.unitPrice}</span> </div> </div> ))} </div> </section> )}  {/* Dairy & Hydration Bar + Beverages */} {( [ ["dairy_hydration", "Dairy & Hydration Bar"], ["beverage", "More Beverages (Chiller & Counter)"], ] as const ).map(([cat, label]) => ( <div key={cat} className="pt-4"> <h2 className="text-2xl font-extrabold text-[#1f5c34] mb-4">{label}</h2> <div className="grid sm:grid-cols-2 gap-4"> {byCat(cat).map((item) => ( <div key={item._id} className="bg-white p-4 rounded-2xl border border-stone-200 flex justify-between items-center shadow-sm" > <div> <div className="font-bold text-stone-800">{item.name}</div> <div className="text-xs text-stone-500">{item.unit}</div> </div> <button onClick={() => addAddon(item)} className="bg-[#1f5c34] hover:bg-[#164426] text-white text-sm font-bold px-4 py-2 rounded-full transition" > + ₹{item.price} </button> </div> ))} </div> </div> ))} </div>  {/* RIGHT: ORDER CART */} <aside className="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm h-fit sticky top-24 space-y-4"> <div className="flex items-center justify-between"> <h3 className="text-xl font-extrabold text-[#1f5c34] inline-flex items-center gap-2"> <ShoppingBag className="w-5 h-5" /> Your Order </h3> <span className="text-xs font-bold bg-stone-100 text-stone-700 px-2.5 py-1 rounded-full"> {cart.length} item{cart.length === 1 ? "" : "s"} </span> </div>  {cart.length === 0 ? ( <p className="text-sm text-stone-500 py-4 text-center">Your bowl is empty.</p> ) : ( <ul className="space-y-3 border-b pb-4 max-h-80 overflow-y-auto pr-1"> {cart.map((c) => ( <li key={c.id} className="text-sm flex justify-between items-start gap-2 bg-stone-50 p-3 rounded-xl border border-stone-100" > <div className="flex-1 min-w-0"> <div className="font-bold text-stone-800"> {c.name} <span className="font-normal text-stone-500">({c.size})</span> </div> {c.details?.length ? ( <div className="text-xs text-stone-500 mt-0.5">{c.details.join(", ")}</div> ) : null} </div> <div className="flex items-center gap-2 shrink-0"> <span className="font-bold text-[#1f5c34]">₹{c.unitPrice}</span> <button onClick={() => removeItem(c.id)} className="text-red-500 hover:bg-red-100 p-1 rounded-lg transition" title="Remove item" aria-label={`Remove ${c.name}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

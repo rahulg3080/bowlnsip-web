@@ -61,25 +61,39 @@ export default function MissionPage() {
             </p>
           </div>
 
+          {/* 3 Mission Highlight Cards with Small Pictures */}
           <div className="grid md:grid-cols-3 gap-6">
             {[
               {
-                stat: "5:00 AM",
-                desc: "Daily direct farm sourcing for peak freshness across greens, fruits, and dairy.",
+                stat: "6:00 AM",
+                img: "/images/hero-1.jpg",
+                alt: "Daily operations starting at 6:00 AM",
+                desc: "Operations and store open from 6:00 AM daily with direct farm sourcing for peak freshness across greens, fruits, and dairy.",
               },
               {
                 stat: "100%",
+                img: "/images/actual-bowl.jpg",
+                alt: "100% seed-oil-free dressings and juices",
                 desc: "Seed-oil-free dressings and preservative-free cold-pressed juices.",
               },
               {
                 stat: "Eco-First",
+                img: "/images/logo.png",
+                alt: "Eco-first compostable packaging",
                 desc: "Compostable takeaway bowls, biodegradable cutlery, and recyclable glass bottles.",
               },
             ].map((item) => (
               <div
                 key={item.stat}
-                className="bg-white p-8 rounded-3xl border border-stone-200 text-center shadow-sm"
+                className="bg-white p-8 rounded-3xl border border-stone-200 text-center shadow-sm flex flex-col items-center"
               >
+                <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#1f5c34]/25 shadow-sm mb-4 bg-stone-50">
+                  <img
+                    src={item.img}
+                    alt={item.alt}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <div className="text-3xl font-extrabold text-[#1f5c34]">{item.stat}</div>
                 <p className="text-sm text-stone-600 mt-2">{item.desc}</p>
               </div>
@@ -121,25 +135,39 @@ export default function MissionPage() {
             </p>
           </div>
 
+          {/* 3 Food Philosophy Cards with Small Pictures */}
           <div className="grid md:grid-cols-3 gap-6">
             {[
               {
                 title: "Seed-Oil Free",
+                img: "/images/hero-spread.jpg",
+                alt: "Seed-oil-free fresh salad spread",
                 desc: "Every dressing and prep step avoids industrial seed oils so your bowl stays light and nourishing.",
               },
               {
                 title: "Ozone-Washed Hygiene",
+                img: "/images/hero-2.jpg",
+                alt: "Ozone-washed chilled salad display",
                 desc: "Fresh vegetables and fruits go through thorough washing and cold-chain prep prior to display.",
               },
               {
                 title: "Honest Portions & Pricing",
+                img: "/images/actual-bowl.jpg",
+                alt: "Honest weight-based salad bowl",
                 desc: "Transparent weight-based bowls (100 gm & 250 gm) with zero hidden additives or shortcuts.",
               },
             ].map((pillar) => (
               <div
                 key={pillar.title}
-                className="bg-white p-8 rounded-3xl border border-stone-200 shadow-sm"
+                className="bg-white p-8 rounded-3xl border border-stone-200 text-center shadow-sm flex flex-col items-center"
               >
+                <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#1f5c34]/25 shadow-sm mb-4 bg-stone-50">
+                  <img
+                    src={pillar.img}
+                    alt={pillar.alt}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <h2 className="text-xl font-bold text-[#1f5c34]">{pillar.title}</h2>
                 <p className="text-sm text-stone-600 mt-2 leading-relaxed">{pillar.desc}</p>
               </div>
