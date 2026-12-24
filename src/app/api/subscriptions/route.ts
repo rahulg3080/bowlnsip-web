@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
-import User from "@/models/User";
+import User from "@/models/user";
 import Subscription from "@/models/Subscription";
 
 export async function POST(req: Request) {

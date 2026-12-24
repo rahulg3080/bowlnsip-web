@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
-import BowlSize from "@/models/BowlSize";
+import BowlSize from "@/models/bowlsize";
 import MenuCategory from "@/models/MenuCategory";
 import MenuItem from "@/models/MenuItem";
 

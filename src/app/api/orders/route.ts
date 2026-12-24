@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
-import User from "@/models/User";
+import User from "@/models/user";
 import Order from "@/models/Order";
 import Payment from "@/models/Payment";
 import Coupon from "@/models/Coupon";
