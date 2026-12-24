@@ -1,210 +1,261 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { Volume2, VolumeX, ChevronLeft, ChevronRight } from "lucide-react";
+import { Volume2, VolumeX, ArrowRight } from "lucide-react";
 
-type SlideItem = {
+type HeroSlide = {
+  id: string;
   type: "video" | "image";
   src: string;
   alt: string;
 };
 
-// Video plays FIRST in sequence, followed by your salad bar photos
-const HERO_MEDIA: SlideItem[] = [
-  { type: "video", src: "/videos/hero-video.mp4", alt: "Bowl & Sip Co. Fresh Salad Bar" },
-  { type: "image", src: "/images/hero-spread.jpg", alt: "Bowl & Sip Lunch Spread" },
-  { type: "image", src: "/images/hero-1.jpg", alt: "Fresh Salad Bar Counter" },
-  { type: "image", src: "/images/hero-2.jpg", alt: "Chilled Ice-Bed Salad Display" },
-  { type: "image", src: "/images/hero-3.jpg", alt: "Wooden Board Fresh Ingredients" },
-  { type: "image", src: "/images/hero-4.jpg", alt: "Build Your Own Salad Spread" },
-];
-
-const pillars = [
-  { title: "Veggie Salads", desc: "Broccoli, spinach, cherry tomatoes, paneer, seeds, and vinaigrettes." },
-  { title: "Fruit Bowls", desc: "Berries, kiwi, dragon fruit, mangoes, citrus, mint, and honey nuts." },
-  { title: "Pressed Juices", desc: "100% natural, sugar-free green detox, ABC, and citrus boosters." },
-  { title: "Thick Shakes", desc: "High-protein berry, banana peanut butter, acai, and cocoa blends." },
-  { title: "Specialty Milks", desc: "Golden turmeric, chilled matcha, spiced badam, oat, and farm milk." },
+const HERO_SLIDES: HeroSlide[] = [
+  {
+    id: "hero-video",
+    type: "video",
+    src: "/videos/hero-video.mp4",
+    alt: "Bowl & Sip Co. Fresh Salad Preparation",
+  },
+  {
+    id: "hero-spread",
+    type: "image",
+    src: "/images/hero-spread.jpg",
+    alt: "Bowl & Sip Co. Lunch Spread",
+  },
+  {
+    id: "hero-1",
+    type: "image",
+    src: "/images/hero-1.jpg",
+    alt: "Fresh Salad Bar Counter",
+  },
+  {
+    id: "hero-2",
+    type: "image",
+    src: "/images/hero-2.jpg",
+    alt: "Fresh Salad Bowls",
+  },
+  {
+    id: "hero-3",
+    type: "image",
+    src: "/images/hero-3.jpg",
+    alt: "Healthy Ingredients and Dressings",
+  },
+  {
+    id: "hero-4",
+    type: "image",
+    src: "/images/hero-4.jpg",
+    alt: "Cold-Pressed Juices and Bowls",
+  },
 ];
 
 export default function HomePage() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isMuted, setIsMuted] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const currentSlide = HERO_MEDIA[activeIndex];
+  const activeSlide = HERO_SLIDES[currentIndex];
 
-  const goNext = () => {
-    setActiveIndex((prev) => (prev + 1) % HERO_MEDIA.length);
-  };
-
-  const goPrev = () => {
-    setActiveIndex((prev) => (prev - 1 + HERO_MEDIA.length) % HERO_MEDIA.length);
-  };
-
-  // Auto-rotate every 2 seconds for images; wait for video to end on the video slide
   useEffect(() => {
-    if (currentSlide.type === "video") {
-      const video = videoRef.current;
-      if (video) {
-        video.currentTime = 0;
-        video.muted = isMuted;
-        const playPromise = video.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(() => {
-            // Browser blocked unmuted autoplay -> fallback to muted so video still plays
-            video.muted = true;
-            setIsMuted(true);
-            video.play().catch(() => {});
-          });
-        }
+    if (activeSlide.type === "video") {
+      if (videoRef.current) {
+        videoRef.current.currentTime = 0;
+        videoRef.current.play().catch(() => {});
       }
       return;
     }
 
     const timer = setTimeout(() => {
-      goNext();
-    }, 2000);
+      setCurrentIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 5000);
 
     return () => clearTimeout(timer);
-  }, [activeIndex, currentSlide.type]);
+  }, [currentIndex, activeSlide.type]);
 
-  const toggleAudio = () => {
-    const video = videoRef.current;
-    const nextMuted = !isMuted;
-    setIsMuted(nextMuted);
-    if (video) {
-      video.muted = nextMuted;
-      if (!nextMuted && video.paused) {
-        video.play().catch(() => {});
+  const handleVideoEnded = () => {
+    setCurrentIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+  };
+
+  const toggleMute = () => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      if (videoRef.current) {
+        videoRef.current.muted = next;
       }
-    }
+      return next;
+    });
   };
 
   return (
     <div>
-      {/* Hero Section */}
-      <section className="relative bg-[#1f5c34] text-white overflow-hidden">
-        <div className="max-w-7xl mx-auto px-6 py-20 md:py-28 grid md:grid-cols-2 gap-12 items-center">
-          {/* Left Copy */}
-          <div className="space-y-6">
-            <span className="inline-block bg-[#f08c28] text-white text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full">
+      {/* FULL-WIDTH DEEP GREEN HERO BANNER */}
+      <section className="bg-[#164426] text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 lg:py-20 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left Copy Column */}
+          <div className="lg:col-span-6 space-y-6">
+            <span className="inline-block bg-[#f08c28] text-white text-xs font-extrabold uppercase tracking-widest px-4 py-1.5 rounded-full shadow-sm">
               Seed-Oil Free &amp; Locally Sourced
             </span>
-            <h1 className="text-4xl md:text-6xl font-extrabold leading-tight tracking-tight">
-              This Lunch Spread, Built Fresh Your Way.
+
+            <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold leading-[1.1] tracking-tight">
+              This Lunch Spread,
+              <br />
+              Built Fresh Your
+              <br />
+              Way.
             </h1>
-            <p className="text-lg text-green-100 max-w-lg">
-              Self-pick veggie &amp; fruit bowls starting at <strong>₹100 (100 gm)</strong> and{" "}
-              <strong>₹200 (250 gm)</strong>, paired with cold-pressed juices, dairy &amp; hydration bar favorites.
+
+            <p className="text-base sm:text-lg text-green-100/90 max-w-xl leading-relaxed">
+              Self-pick veggie &amp; fruit bowls starting at{" "}
+              <strong className="text-white">₹100 (100 gm)</strong> and{" "}
+              <strong className="text-white">₹200 (200 gm)</strong>, paired with
+              cold-pressed juices, dairy &amp; hydration bar favorites.
             </p>
+
             <div className="flex flex-wrap gap-4 pt-2">
               <Link
                 href="/menu"
-                className="bg-white text-[#1f5c34] font-bold px-7 py-3.5 rounded-full hover:bg-stone-100 transition"
+                className="inline-flex items-center gap-2 bg-white text-[#164426] hover:bg-stone-100 font-extrabold px-7 py-3.5 rounded-full shadow-sm transition"
               >
-                Build Your Bowl
+                Explore Menu <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/mission"
-                className="border border-white/60 text-white font-semibold px-7 py-3.5 rounded-full hover:bg-white/10 transition"
+                className="inline-flex items-center justify-center border border-white/40 hover:border-white hover:bg-white/10 text-white font-bold px-7 py-3.5 rounded-full transition"
               >
                 Our Mission
               </Link>
             </div>
           </div>
 
-          {/* Right Media Carousel (Video First + Auto-Rotating Images every 2s) */}
-          <div className="relative h-80 md:h-[420px] rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-[#f08c28] bg-black group">
-            {currentSlide.type === "video" ? (
-              <video
-                ref={videoRef}
-                key={currentSlide.src}
-                src={currentSlide.src}
-                autoPlay
-                playsInline
-                muted={isMuted}
-                onEnded={goNext}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <Image
-                key={currentSlide.src}
-                src={currentSlide.src}
-                alt={currentSlide.alt}
-                fill
-                priority
-                className="object-cover transition-opacity duration-500"
-              />
-            )}
-
-            {/* Sound Toggle Button (visible on video slide) */}
-            {currentSlide.type === "video" && (
-              <button
-                onClick={toggleAudio}
-                aria-label={isMuted ? "Unmute video" : "Mute video"}
-                className="absolute top-4 right-4 z-10 inline-flex items-center gap-1.5 bg-black/60 hover:bg-black/80 text-white text-xs font-semibold px-3 py-1.5 rounded-full backdrop-blur-sm transition"
-              >
-                {isMuted ? (
-                  <>
-                    <VolumeX className="w-4 h-4" /> Unmute
-                  </>
-                ) : (
-                  <>
-                    <Volume2 className="w-4 h-4" /> Sound On
-                  </>
-                )}
-              </button>
-            )}
-
-            {/* Prev / Next Controls on Hover */}
-            <button
-              onClick={goPrev}
-              aria-label="Previous slide"
-              className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/45 hover:bg-black/70 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              onClick={goNext}
-              aria-label="Next slide"
-              className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/45 hover:bg-black/70 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-
-            {/* Pagination Dots */}
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-full backdrop-blur-sm">
-              {HERO_MEDIA.map((slide, idx) => (
-                <button
-                  key={slide.src}
-                  onClick={() => setActiveIndex(idx)}
-                  aria-label={`Go to slide ${idx + 1}`}
-                  className={`h-2 rounded-full transition-all ${
-                    idx === activeIndex ? "w-6 bg-[#f08c28]" : "w-2 bg-white/60 hover:bg-white"
-                  }`}
+          {/* Right Media Carousel (1 Video + 5 Images) */}
+          <div className="lg:col-span-6">
+            <div className="relative rounded-3xl overflow-hidden border-[3px] border-[#f08c28] shadow-2xl bg-[#f3f1eb] aspect-[4/3] sm:aspect-[16/11]">
+              {activeSlide.type === "video" ? (
+                <>
+                  <video
+                    ref={videoRef}
+                    src={activeSlide.src}
+                    autoPlay
+                    muted={isMuted}
+                    playsInline
+                    onEnded={handleVideoEnded}
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    className="absolute top-4 right-4 z-20 inline-flex items-center gap-1.5 bg-black/60 hover:bg-black/80 text-white text-xs font-semibold px-3 py-1.5 rounded-full backdrop-blur-sm transition"
+                    aria-label={isMuted ? "Unmute video" : "Mute video"}
+                  >
+                    {isMuted ? (
+                      <>
+                        <VolumeX className="w-3.5 h-3.5" /> Unmute
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="w-3.5 h-3.5" /> Mute
+                      </>
+                    )}
+                  </button>
+                </>
+              ) : (
+                <img
+                  src={activeSlide.src}
+                  alt={activeSlide.alt}
+                  className="w-full h-full object-cover transition-opacity duration-500"
                 />
-              ))}
+              )}
+
+              {/* Carousel Indicator Dots (Bottom Center) */}
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-black/45 px-3 py-1.5 rounded-full backdrop-blur-sm">
+                {HERO_SLIDES.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => setCurrentIndex(idx)}
+                    aria-label={`Go to slide ${idx + 1}: ${slide.alt}`}
+                    className={`h-2 rounded-full transition-all ${
+                      idx === currentIndex
+                        ? "w-6 bg-[#f08c28]"
+                        : "w-2 bg-white/70 hover:bg-white"
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 5 Core Menu Pillars */}
-      <section className="max-w-7xl mx-auto px-6 py-20">
-        <h2 className="text-3xl font-extrabold text-[#1f5c34] text-center mb-12">
-          5 Core Menu Pillars
-        </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-6">
-          {pillars.map((p, i) => (
-            <div key={p.title} className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
-              <span className="text-xs font-bold text-[#f08c28]">0{i + 1}</span>
-              <h3 className="font-bold text-lg text-[#1f5c34] mt-2">{p.title}</h3>
-              <p className="text-sm text-stone-600 mt-2">{p.desc}</p>
-            </div>
-          ))}
+      {/* SIGNATURE BOWLS PREVIEW */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 space-y-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-widest text-[#f08c28]">
+              Freshly Prepared Daily
+            </span>
+            <h2 className="text-3xl font-extrabold text-[#1f5c34] mt-1">
+              Build your own salad bowl
+            </h2>
+          </div>
+          <Link
+            href="/menu"
+            className="text-sm font-bold text-[#1f5c34] hover:underline inline-flex items-center gap-1"
+          >
+            View full menu <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="bg-white rounded-3xl border border-stone-200 p-6 shadow-sm space-y-2">
+            <h3 className="text-xl font-extrabold text-[#1f5c34]">Small Bowl</h3>
+            <p className="text-sm text-stone-600">
+              100 gm for <strong>₹100</strong>. Pick up to 3 fresh ingredients.
+            </p>
+          </div>
+          <div className="bg-white rounded-3xl border border-stone-200 p-6 shadow-sm space-y-2">
+            <h3 className="text-xl font-extrabold text-[#1f5c34]">Regular Bowl</h3>
+            <p className="text-sm text-stone-600">
+              200 gm for <strong>₹200</strong>. Pick up to 5 fresh ingredients.
+            </p>
+          </div>
+          <div className="bg-white rounded-3xl border border-stone-200 p-6 shadow-sm space-y-2 sm:col-span-2 lg:col-span-1">
+            <h3 className="text-xl font-extrabold text-[#1f5c34]">
+              Make it a lunch combo
+            </h3>
+            <p className="text-sm text-stone-600">
+              Pair your bowl with chilled chaas, lassi, or fresh cold-pressed juice.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* DELIVERY AREAS */}
+      <section
+        id="delivery"
+        className="max-w-7xl mx-auto px-4 sm:px-6 pb-16 scroll-mt-24"
+      >
+        <div className="bg-white border border-stone-200 rounded-3xl p-8 sm:p-10 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#f08c28]">
+              Noida • Delivery Only
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1f5c34]">
+              Coming soon to offices near Sector 62, Noida
+            </h2>
+            <p className="text-sm text-stone-600">
+              Planning recurring lunches or bulk orders (more than 10 bowls) for your
+              team? Reach out to our team to set up a corporate lunch plan.
+            </p>
+          </div>
+          <Link
+            href="/corporate-lunch#enquiry"
+            className="bg-[#1f5c34] hover:bg-[#164426] text-white font-bold px-7 py-3.5 rounded-full shadow-sm transition shrink-0"
+          >
+            Plan a team lunch
+          </Link>
         </div>
       </section>
     </div>

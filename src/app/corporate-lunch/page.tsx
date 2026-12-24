@@ -1,51 +1,61 @@
-import Image from "next/image";
 import InquiryForm from "@/components/InquiryForm";
+
+export const metadata = {
+  title: "Corporate Lunch Subscriptions",
+  description:
+    "Fresh, seed-oil-free salad bowls, fruit bowls, and cold-pressed juices delivered to your office pantry in Noida.",
+};
 
 export default function CorporateLunchPage() {
   return (
-    <div className="bg-[#f8f7f2] min-h-screen py-12 px-4 sm:px-6">
-      <div className="max-w-5xl mx-auto space-y-10">
-        <div className="relative h-72 sm:h-96 rounded-3xl overflow-hidden shadow-lg border border-stone-200">
-          <Image
-            src="/images/corporate-lunch.jpg"
-            alt="Corporate Lunch Subscriptions"
-            fill
-            priority
-            className="object-cover"
-          />
-        </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-10">
+      <section className="space-y-3">
+        <h1 className="text-4xl font-extrabold text-[#1f5c34]">
+          Corporate Lunch Subscriptions
+        </h1>
+        <p className="text-stone-600 text-lg max-w-3xl leading-relaxed">
+          Fuel your teams with fresh, seed-oil-free salad bowls, fruit bowls, and
+          cold-pressed juices delivered right to your office pantry—weekly or
+          monthly plans available with zero hassle.
+        </p>
+      </section>
 
-        <div className="space-y-3">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#f08c28]">
-            Daily Operations Start at 6:00 AM
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1f5c34]">
-            Corporate Lunch Subscriptions
-          </h1>
-          <p className="text-stone-600 leading-relaxed">
-            Fuel your teams with fresh, seed-oil-free salad bowls, fruit bowls, and cold-pressed juices delivered right to your office pantry—weekly or monthly plans available with zero hassle.
+      <section className="grid sm:grid-cols-3 gap-6">
+        <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-2">
+          <h3 className="text-lg font-extrabold text-[#1f5c34]">
+            Flexible Plans
+          </h3>
+          <p className="text-sm text-stone-600">
+            Daily, weekly, or monthly schedules for teams of 15 to 500+.
           </p>
         </div>
 
-        <div className="grid sm:grid-cols-3 gap-4">
-          {[
-            { title: "Flexible Plans", desc: "Daily, weekly, or monthly schedules for teams of 15 to 500+." },
-            { title: "6:00 AM Fresh Prep", desc: "Ozone-washed produce packed every morning before dispatch." },
-            { title: "Custom Billing", desc: "Consolidated GST invoicing with dedicated account support." },
-          ].map((b) => (
-            <div key={b.title} className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm">
-              <h2 className="font-bold text-[#1f5c34]">{b.title}</h2>
-              <p className="text-sm text-stone-600 mt-1">{b.desc}</p>
-            </div>
-          ))}
+        <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-2">
+          <h3 className="text-lg font-extrabold text-[#1f5c34]">
+            6:00 AM Fresh Prep
+          </h3>
+          <p className="text-sm text-stone-600">
+            Ozone-washed produce packed every morning before dispatch.
+          </p>
         </div>
 
-        <InquiryForm
-          type="corporate_lunch"
-          volumePlaceholder="Estimated Bowls / Day (e.g., 50)"
-          submitLabel="Request Corporate Plan"
-        />
-      </div>
+        <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-2">
+          <h3 className="text-lg font-extrabold text-[#1f5c34]">
+            Custom Billing
+          </h3>
+          <p className="text-sm text-stone-600">
+            Consolidated GST invoicing with dedicated account support.
+          </p>
+        </div>
+      </section>
+
+    <InquiryForm
+      type="corporate_lunch"
+      title="Request a Corporate Lunch Proposal"
+      subtitle="Tell us about your team size, office location in Noida, and preferred delivery schedule so we can prepare a custom plan."
+      volumePlaceholder='Estimated meals (e.g., "50 bowls/day, Weekly")'
+      buttonLabel="Request a lunch proposal"
+    />
     </div>
   );
 }

@@ -3,11 +3,28 @@ import Link from "next/link";
 import Image from "next/image";
 import "./globals.css";
 import Footer from "@/components/Footer";
+import Script from "next/script";
 
 export const metadata: Metadata = {
-  title: "Bowl & Sip Co. | Fresh Salads, Juices & Shakes",
+  metadataBase: new URL("https://www.bowlnsip.com"),
+  title: {
+    default: "Fresh Salad Bowls for Noida Offices – Bowl & Sip Co.",
+    template: "%s – Bowl & Sip Co.",
+  },
   description:
-    "Seed-oil-free salads, fresh fruit bowls, cold-pressed juices, and hydration bar essentials. Locally sourced and ozone-washed daily from 6:00 AM.",
+    "Explore custom salads, fruit bowls and drinks planned for offices near Sector 62, Noida. Preview the menu or enquire about team lunches.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: "Fresh Salad Bowls for Noida Offices – Bowl & Sip Co.",
+    description:
+      "Explore custom salads, fruit bowls and drinks planned for offices near Sector 62, Noida. Preview the menu or enquire about team lunches.",
+    url: "https://www.bowlnsip.com",
+    siteName: "Bowl & Sip Co.",
+    locale: "en_IN",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -18,10 +35,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="bg-[#f8f7f2] text-stone-900 antialiased flex flex-col min-h-screen">
-        {/* Top Announcement Bar */}
+        {/* Top Announcement Bar (Pre-Launch) */}
         <div className="bg-[#164426] text-white text-center text-xs sm:text-sm py-2 px-4 font-medium">
-          Seed-Oil Free &amp; Locally Sourced • Use code{" "}
-          <span className="font-bold text-[#f08c28]">FRESH15</span> for 15% OFF orders ₹199+
+          Coming soon to offices near Sector 62, Noida
         </div>
 
         {/* Sticky Main Header */}
@@ -41,36 +57,36 @@ export default function RootLayout({
                   BOWL &amp; SIP CO.
                 </div>
                 <div className="text-[10px] font-semibold tracking-widest text-stone-500 uppercase">
-                  India • Est. 2023
+                  Noida • Delivery Only
                 </div>
               </div>
             </Link>
 
-            {/* Navigation Links */}
-            <nav className="hidden md:flex items-center gap-7 text-sm font-bold text-stone-700 tracking-wide">
+            {/* Navigation Links ("Build a Bowl" removed) */}
+            <nav
+              aria-label="Primary Navigation"
+              className="hidden md:flex items-center gap-6 text-sm font-bold text-stone-700 tracking-wide"
+            >
               <Link href="/menu" className="hover:text-[#1f5c34] transition">
-                MENU
+                Menu
+              </Link>
+              <Link href="/corporate-lunch" className="hover:text-[#1f5c34] transition">
+                Team Lunches
+              </Link>
+              <Link href="/#delivery" className="hover:text-[#1f5c34] transition">
+                Delivery Areas
               </Link>
               <Link href="/about" className="hover:text-[#1f5c34] transition">
-                ABOUT
-              </Link>
-              <Link href="/mission" className="hover:text-[#1f5c34] transition">
-                OUR MISSION
-              </Link>
-              <Link href="/values" className="hover:text-[#1f5c34] transition">
-                OUR VALUES
-              </Link>
-              <Link href="/admin" className="hover:text-[#1f5c34] transition">
-                ADMIN
+                About Us
               </Link>
             </nav>
 
-            {/* CTA Button */}
+            {/* Primary CTA */}
             <Link
-              href="/menu"
-              className="bg-[#1f5c34] hover:bg-[#164426] text-white text-xs sm:text-sm font-bold uppercase tracking-wider px-5 sm:px-6 py-2.5 sm:py-3 rounded-full shadow-sm transition shrink-0"
+              href="/corporate-lunch#enquiry"
+              className="bg-[#1f5c34] hover:bg-[#164426] text-white text-xs sm:text-sm font-bold tracking-wide px-5 sm:px-6 py-2.5 sm:py-3 rounded-full shadow-sm transition shrink-0"
             >
-              Order Now
+              Plan a team lunch
             </Link>
           </div>
         </header>
@@ -78,8 +94,12 @@ export default function RootLayout({
         {/* Main Page Content */}
         <main className="flex-1">{children}</main>
 
-        {/* Updated Footer Component (6:00 AM daily + Working B2B & Admin links) */}
+        {/* Updated Footer */}
         <Footer />
+              <Script
+                src="https://checkout.razorpay.com/v1/checkout.js"
+                strategy="lazyOnload"
+              />
       </body>
     </html>
   );
