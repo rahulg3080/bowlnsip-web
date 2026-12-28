@@ -9,6 +9,15 @@ export const metadata = {
 export default function CorporateLunchPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-10">
+      {/* HERO IMAGE */}
+      <section className="rounded-3xl overflow-hidden border border-stone-200 shadow-md bg-[#164426]">
+        <img
+          src="/images/corporate-lunch.jpg"
+          alt="Corporate Lunch Subscriptions — Bowl & Sip Co."
+          className="w-full h-auto max-h-[500px] object-cover mx-auto block"
+        />
+      </section>
+
       <section className="space-y-3">
         <h1 className="text-4xl font-extrabold text-[#1f5c34]">
           Corporate Lunch Subscriptions
@@ -49,13 +58,13 @@ export default function CorporateLunchPage() {
         </div>
       </section>
 
-    <InquiryForm
-      type="corporate_lunch"
-      title="Request a Corporate Lunch Proposal"
-      subtitle="Tell us about your team size, office location in Noida, and preferred delivery schedule so we can prepare a custom plan."
-      volumePlaceholder='Estimated meals (e.g., "50 bowls/day, Weekly")'
-      buttonLabel="Request a lunch proposal"
-    />
+      <InquiryForm
+        type="corporate_lunch"
+        title="Request a Corporate Lunch Proposal"
+        subtitle="Tell us about your team size, office location in Noida, and preferred delivery schedule so we can prepare a custom plan."
+        volumePlaceholder='Estimated meals (e.g., "50 bowls/day, Weekly")'
+        buttonLabel="Request a lunch proposal"
+      />
     </div>
   );
 }
