@@ -18,6 +18,8 @@ type MenuItem = {
   price: number;
   unit: string;
   imageUrl?: string;
+  stockQty?: number;
+  isAvailable?: boolean;
 };
 
 type MenuCategory = {
@@ -26,6 +28,13 @@ type MenuCategory = {
   slug: string;
   kind: "builder" | "addon";
   items: MenuItem[];
+};
+
+type Store = {
+  _id: string;
+  name: string;
+  code: string;
+  city: string;
 };
 
 type CartItem = {
@@ -46,6 +55,8 @@ type BowlToken = {
 const MAX_BOWLS = 10;
 
 export default function MenuPage() {
+  const [stores, setStores] = useState<Store[]>([]);
+  const [activeStoreId, setActiveStoreId] = useState<string>("");
   const [bowlSizes, setBowlSizes] = useState<BowlSize[]>([]);
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [selectedSize, setSelectedSize] = useState<BowlSize | null>(null);
@@ -68,22 +79,29 @@ export default function MenuPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const fetchMenu = async (storeId?: string) => {
+    try {
+      const url = storeId ? `/api/menu?storeId=${storeId}` : "/api/menu";
+      const r = await fetch(url);
+      if (!r.ok) throw new Error("Failed to load menu");
+      const data = await r.json();
+      setStores(data.stores || []);
+      setActiveStoreId(data.activeStoreId || "");
+      const sizes: BowlSize[] = data.bowlSizes || [];
+      setBowlSizes(sizes);
+      if (sizes.length > 0 && !selectedSize) {
+        setSelectedSize(sizes[sizes.length - 1]);
+      }
+      setCategories(data.categories || []);
+    } catch {
+      setError("Unable to load menu from the database. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    fetch("/api/menu")
-      .then(async (r) => {
-        if (!r.ok) throw new Error("Failed to load menu");
-        return r.json();
-      })
-      .then((data) => {
-        const sizes: BowlSize[] = data.bowlSizes || [];
-        setBowlSizes(sizes);
-        if (sizes.length > 0) setSelectedSize(sizes[sizes.length - 1]);
-        setCategories(data.categories || []);
-      })
-      .catch(() =>
-        setError("Unable to load menu from the database. Please try again.")
-      )
-      .finally(() => setLoading(false));
+    fetchMenu();
   }, []);
 
   const builderCategories = categories.filter((c) => c.kind === "builder");
@@ -107,6 +125,7 @@ export default function MenuPage() {
 
   const togglePick = (item: MenuItem) => {
     if (!selectedSize) return;
+    if (item.isAvailable === false) return;
     const exists = picked.some((x) => x._id === item._id);
 
     if (exists) {
@@ -185,6 +204,7 @@ export default function MenuPage() {
   };
 
   const addAddon = (item: MenuItem) => {
+    if (item.isAvailable === false) return;
     setCart((c) => [
       ...c,
       {
@@ -249,7 +269,6 @@ export default function MenuPage() {
       process.env.NEXT_PUBLIC_ENABLE_LIVE_RAZORPAY === "true";
 
     try {
-      // Step 1: Create Razorpay order (dummy or live based on flag)
       const rzpRes = await fetch("/api/razorpay/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -265,12 +284,12 @@ export default function MenuPage() {
         return;
       }
 
-      // Helper to save order, user & payment in MongoDB
       const saveOrderToDB = async (paymentRef: string, isSimulated: boolean) => {
         const res = await fetch("/api/orders", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            storeId: activeStoreId || undefined,
             customerName,
             customerPhone,
             deliveryAddress,
@@ -315,13 +334,11 @@ export default function MenuPage() {
         }
       };
 
-      // Flag is FALSE -> skip Razorpay popup, save order as dummy/simulated
       if (!isLiveRazorpay || rzpOrder.mode === "dummy") {
         await saveOrderToDB(`DUMMY_TXN_${Date.now()}`, true);
         return;
       }
 
-      // Flag is TRUE -> open real Razorpay Checkout modal
       const RazorpayCtor = (
         window as unknown as {
           Razorpay: new (opts: Record<string, unknown>) => { open: () => void };
@@ -416,6 +433,31 @@ export default function MenuPage() {
           </span>
         </div>
 
+        {/* Store Selector */}
+        {stores.length > 0 && (
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-stone-600">
+              Ordering from Store:
+            </label>
+            <select
+              value={activeStoreId}
+              onChange={(e) => {
+                setActiveStoreId(e.target.value);
+                setPicked([]);
+                setBowlTokens([]);
+                fetchMenu(e.target.value);
+              }}
+              className="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white"
+            >
+              {stores.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.name} ({s.code})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {cart.length === 0 ? (
           <p className="text-sm text-stone-500 py-4 text-center">
             Your bowl is empty.
@@ -470,7 +512,7 @@ export default function MenuPage() {
           </button>
         </div>
 
-        {/* Totals & GST Breakdown (CGST 2.5% + SGST 2.5% applied by default) */}
+        {/* Totals & GST Breakdown */}
         <div className="text-sm space-y-1.5">
           <div className="flex justify-between text-stone-700">
             <span>Subtotal</span>
@@ -530,7 +572,7 @@ export default function MenuPage() {
         )}
       </aside>
 
-      {/* RIGHT: BUILDER, YOUR BOWLS (MAX 10), & DRINKS */}
+      {/* RIGHT: BUILDER, YOUR BOWLS (MAX 10), & DRINKS WITH THUMBNAILS */}
       <div className="lg:col-span-2 space-y-10">
         {/* Header & DB-Driven Bowl Size Picker */}
         <div id="builder" className="scroll-mt-24">
@@ -541,7 +583,7 @@ export default function MenuPage() {
             Build Your Own Bowl
           </h1>
           <p className="text-sm text-stone-600 mt-1">
-            Choose a bowl size below. All sizes, prices, and item limits are loaded live from our menu database.
+            Choose a bowl size below. All sizes, prices, and stock availability are loaded live from our database.
           </p>
 
           <div className="flex flex-wrap gap-3 mt-5">
@@ -706,13 +748,18 @@ export default function MenuPage() {
             <div className="flex flex-wrap gap-2.5">
               {cat.items.map((item) => {
                 const isSelected = picked.some((x) => x._id === item._id);
-                const atLimit = !isSelected && picked.length >= maxItemsForSize;
+                const outOfStock = item.isAvailable === false;
+                const atLimit =
+                  !isSelected && picked.length >= maxItemsForSize;
                 return (
                   <button
                     key={item._id}
+                    disabled={outOfStock}
                     onClick={() => togglePick(item)}
                     className={`inline-flex items-center gap-2 pl-1.5 pr-4 py-1.5 rounded-full text-sm font-medium border transition ${
-                      isSelected
+                      outOfStock
+                        ? "bg-stone-100 text-stone-400 border-stone-200 line-through cursor-not-allowed"
+                        : isSelected
                         ? "bg-[#4d8c42] text-white border-[#4d8c42] shadow-sm"
                         : atLimit
                         ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed"
@@ -727,6 +774,11 @@ export default function MenuPage() {
                       />
                     )}
                     <span>{item.name}</span>
+                    {outOfStock && (
+                      <span className="text-[10px] font-bold uppercase no-underline">
+                        Out
+                      </span>
+                    )}
                     {isSelected && <span className="text-xs font-bold">✓</span>}
                   </button>
                 );
@@ -844,30 +896,55 @@ export default function MenuPage() {
           </section>
         )}
 
-        {/* Dynamic Add-on Categories (Dairy & Hydration Bar, Beverages) */}
+        {/* Dynamic Add-on Categories (Dairy & Hydration Bar, Beverages) WITH IMAGES */}
         {addonCategories.map((cat) => (
           <div key={cat._id} className="pt-4">
             <h2 className="text-2xl font-extrabold text-[#1f5c34] mb-4">
               {cat.name}
             </h2>
             <div className="grid sm:grid-cols-2 gap-4">
-              {cat.items.map((item) => (
-                <div
-                  key={item._id}
-                  className="bg-white p-4 rounded-2xl border border-stone-200 flex justify-between items-center shadow-sm"
-                >
-                  <div>
-                    <div className="font-bold text-stone-800">{item.name}</div>
-                    <div className="text-xs text-stone-500">{item.unit}</div>
-                  </div>
-                  <button
-                    onClick={() => addAddon(item)}
-                    className="bg-[#1f5c34] hover:bg-[#164426] text-white text-sm font-bold px-4 py-2 rounded-full transition"
+              {cat.items.map((item) => {
+                const outOfStock = item.isAvailable === false;
+                return (
+                  <div
+                    key={item._id}
+                    className={`bg-white p-3.5 rounded-2xl border border-stone-200 flex justify-between items-center gap-3 shadow-sm ${
+                      outOfStock ? "opacity-60" : ""
+                    }`}
                   >
-                    + ₹{item.price}
-                  </button>
-                </div>
-              ))}
+                    <div className="flex items-center gap-3 min-w-0">
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.name}
+                          className="w-14 h-14 rounded-xl object-cover border border-stone-100 bg-stone-50 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[#1f5c34] font-bold text-xs shrink-0">
+                          SIP
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-bold text-stone-800 truncate">
+                          {item.name}
+                        </div>
+                        <div className="text-xs text-stone-500">
+                          {item.unit}
+                          {outOfStock ? " • Out of Stock" : ""}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      disabled={outOfStock}
+                      onClick={() => addAddon(item)}
+                      className="bg-[#1f5c34] hover:bg-[#164426] disabled:bg-stone-300 disabled:cursor-not-allowed text-white text-sm font-bold px-4 py-2 rounded-full transition shrink-0"
+                    >
+                      {outOfStock ? "Out" : `+ ₹${item.price}`}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         ))}
