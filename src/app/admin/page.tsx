@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Trash2, Save } from "lucide-react";
+import { Trash2, Save, Lock, LogOut } from "lucide-react";
+
+type AdminInfo = {
+  userId: string;
+  name: string;
+  role: string;
+};
 
 type Coupon = {
   _id: string;
@@ -49,6 +55,15 @@ type InventoryItem = {
 };
 
 export default function AdminPortalPage() {
+  const [authChecking, setAuthChecking] = useState(true);
+  const [admin, setAdmin] = useState<AdminInfo | null>(null);
+
+  // Login form state
+  const [loginUserId, setLoginUserId] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
+
   const [tab, setTab] = useState<"coupons" | "inventory" | "inquiries">("coupons");
 
   // Coupons state
@@ -94,11 +109,58 @@ export default function AdminPortalPage() {
     }
   };
 
+  const loadAllData = async () => {
+    await Promise.all([loadCoupons(), loadInquiries(), loadInventory()]);
+  };
+
   useEffect(() => {
-    loadCoupons();
-    loadInquiries();
-    loadInventory();
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/me");
+        if (res.ok) {
+          const data = await res.json();
+          setAdmin(data.admin);
+          await loadAllData();
+        }
+      } finally {
+        setAuthChecking(false);
+      }
+    })();
   }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+    setLoggingIn(true);
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: loginUserId.trim(),
+          password: loginPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLoginError(data.error || "Invalid credentials.");
+        return;
+      }
+      setAdmin(data.admin);
+      setLoginPassword("");
+      await loadAllData();
+    } catch {
+      setLoginError("Could not connect to server.");
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/admin/logout", { method: "POST" });
+    setAdmin(null);
+    setMsg("");
+  };
 
   const handleSaveCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,15 +230,85 @@ export default function AdminPortalPage() {
     }
   };
 
+  if (authChecking) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-24 text-center text-stone-600 font-medium">
+        Checking admin session...
+      </div>
+    );
+  }
+
+  if (!admin) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16">
+        <form
+          onSubmit={handleLogin}
+          className="bg-white rounded-3xl border border-stone-200 p-8 shadow-sm space-y-5"
+        >
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-full bg-emerald-50 text-[#1f5c34] flex items-center justify-center mx-auto">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h1 className="text-2xl font-extrabold text-[#1f5c34]">
+              Admin Login
+            </h1>
+            <p className="text-xs text-stone-500">
+              Sign in with your Bowl &amp; Sip Co. admin credentials.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <input
+              required
+              autoComplete="username"
+              value={loginUserId}
+              onChange={(e) => setLoginUserId(e.target.value)}
+              placeholder="Admin User ID"
+              className="w-full border border-stone-300 rounded-xl px-4 py-2.5 text-sm"
+            />
+            <input
+              required
+              type="password"
+              autoComplete="current-password"
+              value={loginPassword}
+              onChange={(e) => setLoginPassword(e.target.value)}
+              placeholder="Password"
+              className="w-full border border-stone-300 rounded-xl px-4 py-2.5 text-sm"
+            />
+          </div>
+
+          {loginError && (
+            <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-lg text-center">
+              {loginError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loggingIn}
+            className="w-full bg-[#1f5c34] hover:bg-[#164426] disabled:opacity-50 text-white font-bold py-2.5 rounded-full text-sm transition"
+          >
+            {loggingIn ? "Signing in..." : "Sign In"}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-6">
       {/* Header & Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1f5c34]">
-          Admin Portal
-        </h1>
+        <div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1f5c34]">
+            Admin Portal
+          </h1>
+          <p className="text-xs text-stone-500 mt-1">
+            Signed in as <strong>{admin.name}</strong> ({admin.userId})
+          </p>
+        </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setTab("coupons")}
             className={`px-5 py-2 rounded-full text-sm font-bold border transition ${
@@ -206,6 +338,12 @@ export default function AdminPortalPage() {
             }`}
           >
             Inquiries ({inquiries.length})
+          </button>
+          <button
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold border border-red-200 text-red-700 bg-white hover:bg-red-50 transition"
+          >
+            <LogOut className="w-4 h-4" /> Logout
           </button>
         </div>
       </div>
@@ -346,7 +484,10 @@ export default function AdminPortalPage() {
                 ))}
                 {coupons.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-5 py-8 text-center text-stone-500">
+                    <td
+                      colSpan={6}
+                      className="px-5 py-8 text-center text-stone-500"
+                    >
                       No coupons created yet.
                     </td>
                   </tr>
